@@ -197,42 +197,14 @@ function mage_create_composer_setup() {
   mage_create_install
 }
 
-# Run composer install, then show the advisories of the installed packages.
-# With MAGE_CREATE_IGNORE_ADVISORIES it ignores only those, and keeps blocking every other advisory.
-# Without, it skips blocking for this install only, as every Magento release has advisories that would block it.
+# Run composer install without blocking packages with security advisories, which every Magento release has.
+# The advisories of the installed packages are then ignored for blocking only, so later installs and updates
+# of the project work, every new advisory still blocks, and 'composer audit' still reports them.
+# Sets the keys of composer 2.10 and up and the ones of 2.9, as composer ignores the keys it does not know.
 function mage_create_install() {
-  local status=0
-
-  if [[ ${#MAGE_CREATE_IGNORE_ADVISORIES[@]} -gt 0 ]]; then
-    mage_create_ignore_advisories || return 1
-    $COMPOSER_CLI install || status=$?
-  else
-    mage_create_install_unblocked || status=$?
-  fi
-
-  mage_create_audit
-  return "$status"
-}
-
-# Write the IDs of MAGE_CREATE_IGNORE_ADVISORIES to composer.json, so later updates of the project ignore them too.
-# Sets the key of composer 2.10 and up and the one of 2.9, as composer ignores the keys it does not know.
-function mage_create_ignore_advisories() {
-  local ids
-  local composer
-
-  ids="$(printf '%s\n' "${MAGE_CREATE_IGNORE_ADVISORIES[@]}" | jq -R . | jq -s -c .)" || return 1
-  composer="$(jq --indent 4 --argjson ids "$ids" '.config.policy.advisories["ignore-id"] = $ids | .config.audit.ignore = $ids' composer.json)" || return 1
-  echo "$composer" > composer.json
-
-  mage_info "Ignoring the security advisories ${ids}, every other advisory still blocks"
-}
-
-# Run composer install without blocking packages with security advisories.
-# Only this install skips it, composer.json is restored after, also when the install is interrupted,
-# so the project keeps blocking them.
-function mage_create_install_unblocked() {
   local original
   local composer
+  local ids=""
   local status=0
 
   original="$(< composer.json)" || return 1
@@ -241,17 +213,49 @@ function mage_create_install_unblocked() {
   trap 'echo "$original" > composer.json; exit 130' INT TERM
   echo "$composer" > composer.json
 
-  $COMPOSER_CLI install || status=$?
+  if $COMPOSER_CLI install; then
+    ids="$(mage_create_advisory_ids)"
+  else
+    status=$?
+  fi
 
   echo "$original" > composer.json
   trap - INT TERM
-  return "$status"
+
+  [[ "$status" -ne 0 ]] && return "$status"
+
+  if [[ -z "$ids" ]]; then
+    mage_warn "Could not read the security advisories of the installed packages, so composer blocks them on the next update"
+    return 0
+  fi
+
+  [[ "$ids" == "[]" ]] && return 0
+  mage_create_ignore_advisories "$ids"
 }
 
-# Show the advisories of the installed packages as a warning, so an install that skipped blocking is never silent
-function mage_create_audit() {
-  $COMPOSER_CLI audit --locked --format=summary ||
-    mage_warn "The installed packages have security advisories, run 'composer audit' for the list"
+# Echo the advisory IDs of the installed packages as a json array, nothing when the audit has no result.
+# The audit fails when it finds advisories, so only its output counts.
+function mage_create_advisory_ids() {
+  local audit
+  audit="$($COMPOSER_CLI audit --locked --format=json 2> /dev/null)"
+
+  jq -e -c '[.advisories // {} | .[] | .[] | .advisoryId] | unique' <<< "$audit" 2> /dev/null
+}
+
+# Ignore the advisory IDs, a json array, for blocking only
+function mage_create_ignore_advisories() {
+  local ids="$1"
+  local reason
+  local composer
+
+  reason="Installed by mage create on $(date +%Y-%m-%d)"
+  composer="$(jq --indent 4 --argjson ids "$ids" --arg reason "$reason" '
+    .config.policy.advisories["ignore-id"] += ($ids | map({ key: ., value: { reason: $reason, "on-audit": false } }) | from_entries)
+    | .config.audit.ignore += ($ids | map({ key: ., value: { reason: $reason, apply: "block" } }) | from_entries)
+  ' composer.json)" || return 1
+  echo "$composer" > composer.json
+
+  mage_warn "The installed packages have $(jq length <<< "$ids") security advisories, which composer no longer blocks but still reports, run 'composer audit' for the list"
 }
 
 # MAGE_PACKAGES and MAGE_DEV_PACKAGES are deprecated for templates, and will be dropped
