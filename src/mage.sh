@@ -45,6 +45,7 @@ source "${MAGE_SRC}/commands/add-json.sh"
 source "${MAGE_SRC}/commands/remove.sh"
 source "${MAGE_SRC}/commands/update.sh"
 source "${MAGE_SRC}/commands/outdated.sh"
+source "${MAGE_SRC}/commands/audit.sh"
 source "${MAGE_SRC}/commands/module.sh"
 source "${MAGE_SRC}/commands/add/theme.sh"
 source "${MAGE_SRC}/commands/add/module.sh"
@@ -129,6 +130,9 @@ function mage_main() {
       ;;
     "outdated")
       mage_cmd_outdated "${@:2}"
+      ;;
+    "audit")
+      mage_cmd_audit "${@:2}"
       ;;
     "set")
       mage_cmd_set "${@:2}"

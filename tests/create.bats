@@ -22,7 +22,8 @@ function setup() {
   [[ "$output" == *"composer config allow-plugins.cweagans/composer-patches true"* ]]
   [[ "$output" == *"composer require --no-update "*"cweagans/composer-patches"* ]]
   [[ "$output" == *"composer require --no-update --dev avstudnitz/scopehint2"* ]]
-  [ "${lines[${#lines[@]}-1]}" = "composer install" ]
+  [[ "$output" == *"composer install"* ]]
+  [[ "${lines[${#lines[@]}-1]}" == *"no security advisories"* ]]
   jq -e 'has("replace") | not' composer.json
 }
 
@@ -46,14 +47,13 @@ function setup() {
   [ "$(< composer.json)" = "$original" ]
 }
 
-@test "ignores the advisories of the installed packages for blocking only" {
-  FAKE_AUDIT='{"advisories": {"magento/framework": [{"advisoryId": "PKSA-aaaa"}, {"advisoryId": "PKSA-bbbb"}], "magento/module-cms": [{"advisoryId": "PKSA-aaaa"}]}}'
+@test "ignores the advisories of the installed packages after the install" {
+  FAKE_AUDIT='{"advisories": {"magento/framework": [{"advisoryId": "PKSA-aaaa"}]}}'
 
   run mage_create_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"2 security advisories"* ]]
-  jq -e '.config.policy.advisories["ignore-id"] | keys == ["PKSA-aaaa", "PKSA-bbbb"] and all(.[]; .["on-audit"] == false)' composer.json
-  jq -e '.config.audit.ignore | keys == ["PKSA-aaaa", "PKSA-bbbb"] and all(.[]; .apply == "block")' composer.json
+  [[ "$output" == *"ignores 1 security advisories"* ]]
+  jq -e '.config.policy.advisories["ignore-id"] | keys == ["PKSA-aaaa"]' composer.json
   jq -e '.config.policy.advisories | has("block") | not' composer.json
   jq -e '.config.audit | has("block-insecure") | not' composer.json
 }
@@ -66,13 +66,14 @@ function setup() {
   run mage_create_install
   [ "$status" -eq 0 ]
   [[ "$output" == *"Could not read the security advisories"* ]]
+  [[ "$output" == *"mage audit --ignore"* ]]
   [ "$(< composer.json)" = "$original" ]
 }
 
 @test "replaces the Mage-OS modules mage leaves out with the mage-os template" {
   run mage_create_composer_setup "$(mage_create_template_file mage-os)"
   [ "$status" -eq 0 ]
-  [ "${lines[${#lines[@]}-1]}" = "composer install" ]
+  [[ "$output" == *"composer install"* ]]
   jq -e '.replace == { "mage-os/module-passkey-auth": "*", "mage-os/module-theme-optimization": "*" }' composer.json
 }
 

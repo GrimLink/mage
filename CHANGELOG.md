@@ -9,9 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.2.1] - 2026-12-14
 
+### Added
+- **`mage audit`:** Runs `composer audit`, and with `--ignore` lets composer stop blocking the advisories of the installed packages, while it still reports them and every new advisory still blocks, see [`mage audit`](docs/commands/audit.md).
+  Each run drops the advisories an update fixed, and leaves the ones you ignored yourself.
+
 ### Fixed
 - **`mage create`:** Installs the new project without blocking security advisories, as composer blocks every Magento release for them.
-  The advisories of the installed packages are then ignored for blocking by their ID in `composer.json`, so later installs and updates work, every new advisory still blocks and `composer audit` still reports them, see [security advisories](docs/commands/create.md#security-advisories).
+  It then runs `mage audit --ignore`, so later installs and updates of the project work, see [security advisories](docs/commands/create.md#security-advisories).
 
 ## [3.2.0] - 2026-11-24
 

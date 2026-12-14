@@ -42,6 +42,8 @@ function mage_cmd_help() {
   mage_help_cmd "enable/disable [MOD|TERM]"   "Enable or disable a module, or every module matching the terms"
   mage_help_cmd "outdated [ARGS]"             "Write the direct dependencies with a newer version to composer-outdated.json"
   mage_help_cmd "  --terminal"                "Show them in the terminal instead"
+  mage_help_cmd "audit [ARGS]"                "Run composer audit, the security advisories of the installed packages"
+  mage_help_cmd "  --ignore"                  "Let composer stop blocking the advisories of the installed packages, but keep reporting them"
   mage_help_cmd "upd/update [PKG|TERM]"       "Update all, a package, or every direct dependency matching the terms"
 
   mage_help_header "Development"

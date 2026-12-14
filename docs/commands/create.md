@@ -81,25 +81,14 @@ Edition `community` and `enterprise` need your Magento marketplace keys in the c
 
 Every Magento release has packages with [security advisories](https://getcomposer.org/doc/06-config.md#block), which composer blocks, so a plain `composer install` of a new project fails.
 
-So `mage create` installs without blocking them, and then ignores the advisories of the installed packages, by their ID, in `composer.json`.
+So `mage create` installs without blocking them, also restoring `composer.json` when you interrupt it.
+It then runs [`mage audit --ignore`](audit.md), which ignores the advisories of the installed packages by their ID in `composer.json`.
 Later installs and updates of the project then work, while every new advisory still blocks.
-They are only ignored for blocking, so `composer audit` still reports them, and `mage create` warns how many there are.
+They are only ignored for blocking, so `composer audit` still reports them.
 Blocking malware and abandoned packages stays on.
 
-It writes them to `policy.advisories.ignore-id` for composer 2.10 and up, and to `audit.ignore` for composer 2.9:
-
-```json
-"policy": {
-    "advisories": {
-        "ignore-id": {
-            "PKSA-f9j7-4qg7-xnh7": { "reason": "Installed by mage create on 2026-12-14", "on-audit": false }
-        }
-    }
-}
-```
-
-Once an update fixes an advisory, its ID can go.
 When the audit can not be read, nothing is ignored, and `mage create` warns that composer blocks them on the next update.
+Run `mage audit --ignore` once the audit works.
 
 ## The Mage-OS modules
 
