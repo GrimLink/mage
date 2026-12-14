@@ -73,6 +73,7 @@ Anything mage does not know runs `bin/magento`, so `mage cache:clean` works as e
 | [`upd`](docs/commands/update.md)                               | Update packages by name or term                                    |
 | [`enable`, `disable`](docs/commands/enable.md)                 | Enable or disable modules by name or term                          |
 | [`outdated`](docs/commands/outdated.md)                        | List the direct dependencies with a newer version                  |
+| [`audit`](docs/commands/audit.md)                              | Show the security advisories, or stop composer blocking them       |
 | [`watch`](docs/commands/watch.md)                              | Clean only the caches a file change affects                        |
 | [`build`](docs/commands/build.md)                              | Build themes with their npm scripts, or watch one                  |
 | [`lint`](docs/commands/lint.md)                                | Check a module or theme with the Hyvä coding standard              |

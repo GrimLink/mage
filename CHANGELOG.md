@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-14
+
+### Added
+- **`mage audit`:** Runs `composer audit`, and with `--ignore` lets composer stop blocking the advisories of the installed packages, while it still reports them and every new advisory still blocks, see [`mage audit`](docs/commands/audit.md).
+  Each run drops the advisories an update fixed, and leaves the ones you ignored yourself.
+
+### Fixed
+- **`mage create`:** Installs the new project without blocking security advisories, as composer blocks every Magento release for them.
+  It then runs `mage audit --ignore`, so later installs and updates of the project work, see [security advisories](docs/commands/create.md#security-advisories).
+
 ## [3.2.0] - 2026-11-24
 
 This release is about `mage create`.
@@ -636,7 +646,8 @@ Anything mage does not know still runs `bin/magento`.
 
 Initial Release 🎉
 
-[Unreleased]: https://github.com/GrimLink/mage/compare/3.2.0...HEAD
+[Unreleased]: https://github.com/GrimLink/mage/compare/3.2.1...HEAD
+[3.2.1]: https://github.com/GrimLink/mage/compare/3.2.0...3.2.1
 [3.2.0]: https://github.com/GrimLink/mage/compare/3.1.0...3.2.0
 [3.1.0]: https://github.com/GrimLink/mage/compare/3.0.1...3.1.0
 [3.0.1]: https://github.com/GrimLink/mage/compare/3.0.0...3.0.1

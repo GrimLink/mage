@@ -27,10 +27,17 @@ function use_stub_bins() {
   PATH="${stub_dir}:/usr/bin:/bin"
 }
 
-# Echo the composer commands, where a lookup in the global auth only finds the keys in FAKE_AUTH
+# Echo the composer commands, where a lookup in the global auth only finds the keys in FAKE_AUTH,
+# and an audit echoes FAKE_AUDIT, no advisories by default
 function fake_composer() {
   if [[ $# -eq 4 ]] && [[ "$1 $2 $3" == "config --global --auth" ]]; then
     [[ " ${FAKE_AUTH:-} " == *" $4 "* ]]
+    return
+  fi
+
+  if [[ "$1" == "audit" ]]; then
+    local no_advisories='{"advisories": []}'
+    echo "${FAKE_AUDIT:-$no_advisories}"
     return
   fi
 
