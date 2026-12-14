@@ -123,6 +123,7 @@ When Magento is already installed, it asks first, as this drops the database.
    The admin url is `<project>_admin`, the store url `https://<project>.<MAGE_DOMAIN>/`.
    Sessions go to the database for local and Valet, so they are dropped with it on nuke, and to Redis for DDEV and Warden, which each run their own.
 3. Gives OpenSearch and the Redis caches a prefix named after the database, so projects sharing a service stay apart.
+   Magento only takes letters, digits and underscores in the Redis prefix, so any other character becomes an underscore, such as `my_shop_` for `my-shop`.
 4. Sets the store name and the store config from `MAGE_STORE_CONFIG`, and locks the one from `MAGE_ENV_CONFIG` in `app/etc/env.php`.
 5. Sets the developer mode, and disables the modules in `MAGE_DISABLE_MODULES` the install has: two factor authentication, with `MageOS_PasskeyAuth`, which depends on it.
    The passkeys are only there in Mage-OS projects created before the `mage-os` template replaced them, so `MageOS_PasskeyAuth` will be removed from the list.

@@ -18,6 +18,7 @@ function fake_php() {
 
 function setup() {
   load_mage
+  cd "$BATS_TEST_TMPDIR"
   PHP_CLI="fake_php"
   NODE_CLI="echo v20.11.0"
 }
@@ -35,6 +36,33 @@ function setup() {
   [[ "$output" == *"- Node: 20.11.0"* ]]
   [[ "$output" == *"- Modules: 12"* ]]
   [[ "$output" != *"Deprecated"* ]]
+  [[ "$output" != *"Ignored advisories"* ]]
+}
+
+@test "lists the ignored security advisories" {
+  cat > composer.json <<'JSON'
+{
+    "config": {
+        "policy": { "advisories": { "ignore-id": { "PKSA-aaaa": { "reason": "Ignored by mage on 2026-12-14", "on-audit": false }, "PKSA-mine": null } } },
+        "audit": { "ignore": { "PKSA-legacy": "Not read, as policy.advisories is set" } }
+    }
+}
+JSON
+
+  run mage_cmd_info
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"- Ignored advisories: 2, see 'mage audit'"* ]]
+  [[ "$output" == *"  - PKSA-aaaa: Ignored by mage on 2026-12-14"* ]]
+  [ "${lines[${#lines[@]}-1]}" = "  - PKSA-mine" ]
+  [[ "$output" != *"PKSA-legacy"* ]]
+}
+
+@test "lists the legacy ignored security advisories of composer 2.9" {
+  echo '{ "config": { "audit": { "ignore": ["PKSA-legacy"] } } }' > composer.json
+
+  run mage_cmd_info
+  [[ "$output" == *"- Ignored advisories: 1"* ]]
+  [ "${lines[${#lines[@]}-1]}" = "  - PKSA-legacy" ]
 }
 
 @test "warns about many modules" {

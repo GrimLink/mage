@@ -1697,12 +1697,20 @@ function mage_cmd_setup() {
   fi
 }
 
+# Echo the Redis cache prefix of a database name.
+# Magento only takes [a-zA-Z0-9_] in cache ids, so a name like my-shop would break the cache.
+function mage_setup_cache_prefix() {
+  echo "${1//[!a-zA-Z0-9_]/_}_"
+}
+
 # Run the Magento install with the MAGE_* settings of the current environment
 function mage_setup() {
   local name="$1"
   local db_name="${MAGE_DB_NAME:-$name}"
   local url="https://${name}.${MAGE_DOMAIN}/"
   local admin_url="${name//-/}_admin"
+  local cache_prefix
+  cache_prefix="$(mage_setup_cache_prefix "$db_name")"
 
   mage_system_user
   env_call setup_prepare "$name" "$db_name" || return 1
@@ -1729,11 +1737,11 @@ function mage_setup() {
     --cache-backend=redis \
     --cache-backend-redis-server="${MAGE_REDIS_HOST}" \
     --cache-backend-redis-db=0 \
-    --cache-id-prefix="${db_name}_" \
+    --cache-id-prefix="${cache_prefix}" \
     --page-cache=redis \
     --page-cache-redis-server="${MAGE_REDIS_HOST}" \
     --page-cache-redis-db=1 \
-    --page-cache-id-prefix="${db_name}_" \
+    --page-cache-id-prefix="${cache_prefix}" \
     --admin-firstname="${MAGE_ADMIN_FIRSTNAME}" \
     --admin-lastname="${MAGE_ADMIN_LASTNAME}" \
     --admin-email="${MAGE_ADMIN_EMAIL}" \
@@ -2446,18 +2454,24 @@ function mage_cmd_info() {
   node="$($NODE_CLI --version 2> /dev/null)"
   node="${node#v}"
 
+  local ignored=""
+  if command -v jq &> /dev/null; then
+    ignored="$(mage_audit_ignored)"
+  fi
+
   if mage_wants_json "$@"; then
     mage_require_jq "The info as json"
     jq -n \
       --arg product "$product" --arg hyva "$hyva" --arg mode "$mode" \
       --arg maintenance "$maintenance" --arg base_url "$base_url" --arg admin_url "$admin_url" \
       --arg database "$database" --arg search "$search" --arg redis "$redis" \
-      --arg php "$php" --arg node "$node" --arg modules "$module_count" \
+      --arg php "$php" --arg node "$node" --arg modules "$module_count" --argjson ignored "${ignored:-[]}" \
       'def empty_null: if . == "" then null else . end; {
         product: $product, hyva: ($hyva | empty_null), mode: $mode, maintenance: ($maintenance == "1"),
         base_url: $base_url, admin_url: $admin_url, database: $database,
         search: ($search | empty_null), redis: ($redis | empty_null),
-        php: $php, node: ($node | empty_null), modules: ($modules | tonumber)
+        php: $php, node: ($node | empty_null), modules: ($modules | tonumber),
+        ignored_advisories: $ignored
       }'
     return
   fi
@@ -2506,6 +2520,16 @@ function mage_cmd_info() {
   else
     mage_info "- Modules: ${RED}${module_count}${RESET} (consider removing some for performance)"
   fi
+
+  mage_info_ignored_advisories "$ignored"
+}
+
+# Show the advisories composer.json ignores, a json array of { id, reason }, so what was ignored stays in sight
+function mage_info_ignored_advisories() {
+  [[ -n "$1" ]] && [[ "$1" != "[]" ]] || return 0
+
+  mage_info "- Ignored advisories: ${YELLOW}$(jq length <<< "$1")${RESET}, see 'mage audit'"
+  jq -r '.[] | "  - \(.id)\(if .reason then ": \(.reason)" else "" end)"' <<< "$1"
 }
 
 # Echo INFO:key=value lines, the marker keeps them apart from any php notices
@@ -3604,6 +3628,18 @@ function mage_audit_ignore() {
 
   after="$(mage_audit_ignored_ids)" || return 1
   mage_audit_report "$before" "$after"
+}
+
+# Echo the advisories composer.json ignores as a json array of { id, reason }, nothing without a composer.json.
+# Composer reads the legacy audit.ignore of 2.9 only when policy.advisories is not set, so this does too.
+function mage_audit_ignored() {
+  jq -c '
+    .config // {}
+    | if .policy.advisories != null then .policy.advisories["ignore-id"] else .audit.ignore end
+    | . // []
+    | if type == "array" then map({ key: ., value: null }) else to_entries end
+    | map({ id: .key, reason: (.value | if type == "string" then . elif type == "object" then .reason else null end) })
+  ' composer.json 2> /dev/null
 }
 
 # Report the change between two json arrays of ignored IDs

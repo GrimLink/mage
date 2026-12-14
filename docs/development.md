@@ -61,6 +61,13 @@ bats tests
 
 They source `src/mage.sh` without running it, and replace the commands mage would run with `echo`, such as `COMPOSER_CLI="echo composer"`, to check what would run.
 
+Bash before 4.1 does not stop on a failing `[[ ]]`, so on the bash 3.2 of macOS such a check only fails a test as its last line.
+Run them with a newer bash too, such as `brew install bash`, or in a container:
+
+```bash
+docker run --rm -v "$PWD":/code -w /code ubuntu:24.04 bash -c 'apt-get update -qq && apt-get install -y -qq bats jq rsync git > /dev/null && bats tests'
+```
+
 ## CI
 
 On every push and pull request to main, a GitHub Action checks the built script with [ShellCheck](https://www.shellcheck.net/), using `.shellcheckrc`, and runs the tests on Ubuntu and on macOS with its bash 3.2.

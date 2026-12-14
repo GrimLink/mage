@@ -7,6 +7,11 @@ function setup() {
   mkdir -p app/etc
 }
 
+@test "keeps only the characters Magento takes in the cache prefix" {
+  [ "$(mage_setup_cache_prefix shop)" = "shop_" ]
+  [ "$(mage_setup_cache_prefix my-shop.v2)" = "my_shop_v2_" ]
+}
+
 @test "disables the listed modules the install has" {
   printf "<?php\nreturn ['modules' => [\n'Magento_TwoFactorAuth' => 1,\n'Magento_Catalog' => 1,\n]];\n" > app/etc/config.php
 

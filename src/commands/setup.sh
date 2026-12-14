@@ -40,12 +40,20 @@ function mage_cmd_setup() {
   fi
 }
 
+# Echo the Redis cache prefix of a database name.
+# Magento only takes [a-zA-Z0-9_] in cache ids, so a name like my-shop would break the cache.
+function mage_setup_cache_prefix() {
+  echo "${1//[!a-zA-Z0-9_]/_}_"
+}
+
 # Run the Magento install with the MAGE_* settings of the current environment
 function mage_setup() {
   local name="$1"
   local db_name="${MAGE_DB_NAME:-$name}"
   local url="https://${name}.${MAGE_DOMAIN}/"
   local admin_url="${name//-/}_admin"
+  local cache_prefix
+  cache_prefix="$(mage_setup_cache_prefix "$db_name")"
 
   mage_system_user
   env_call setup_prepare "$name" "$db_name" || return 1
@@ -72,11 +80,11 @@ function mage_setup() {
     --cache-backend=redis \
     --cache-backend-redis-server="${MAGE_REDIS_HOST}" \
     --cache-backend-redis-db=0 \
-    --cache-id-prefix="${db_name}_" \
+    --cache-id-prefix="${cache_prefix}" \
     --page-cache=redis \
     --page-cache-redis-server="${MAGE_REDIS_HOST}" \
     --page-cache-redis-db=1 \
-    --page-cache-id-prefix="${db_name}_" \
+    --page-cache-id-prefix="${cache_prefix}" \
     --admin-firstname="${MAGE_ADMIN_FIRSTNAME}" \
     --admin-lastname="${MAGE_ADMIN_LASTNAME}" \
     --admin-email="${MAGE_ADMIN_EMAIL}" \

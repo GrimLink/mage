@@ -12,10 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **`mage audit`:** Runs `composer audit`, and with `--ignore` lets composer stop blocking the advisories of the installed packages, while it still reports them and every new advisory still blocks, see [`mage audit`](docs/commands/audit.md).
   Each run drops the advisories an update fixed, and leaves the ones you ignored yourself.
+- **`mage info`:** Lists the security advisories `composer.json` ignores, with their reason, also as `ignored_advisories` in `--json`.
 
 ### Fixed
 - **`mage create`:** Installs the new project without blocking security advisories, as composer blocks every Magento release for them.
   It then runs `mage audit --ignore`, so later installs and updates of the project work, see [security advisories](docs/commands/create.md#security-advisories).
+- **`mage setup`:** The Redis cache prefix only has letters, digits and underscores, as Magento rejects a cache id with a dash, which broke `setup:upgrade` for a project name like `my-shop`.
+  For an existing project, change the `id_prefix` of both caches in `app/etc/env.php`, such as `my-shop_` to `my_shop_`.
 
 ## [3.2.0] - 2026-11-24
 
