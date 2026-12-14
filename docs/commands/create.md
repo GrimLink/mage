@@ -71,14 +71,29 @@ Move them to your own template.
 4. Applies the [template](#templates), with its packages only written to `composer.json`.
    A template that can not be found stops the command before the project is created.
 5. Requires `MAGE_PACKAGES` and `MAGE_DEV_PACKAGES`, when your configuration still sets them.
-6. Runs `composer install`, without [blocking packages with security advisories](https://getcomposer.org/doc/06-config.md#block).
-   Every Magento release has security advisories, which would block the install.
-   It sets `block` to false for this install only and restores `composer.json` after, so the project still blocks them on its own installs and updates.
-   Blocking malware and abandoned packages stays on.
+6. Runs `composer install`, see [security advisories](#security-advisories) for how it treats them, and shows the advisories of the installed packages after.
 7. Runs the setup below.
 8. Generates the XML catalog of the Magento schemas in `.vscode/catalog.xml`, for VS Code and Zed, see [XML catalog](../xml-catalog.md).
 
 Edition `community` and `enterprise` need your Magento marketplace keys in the composer auth.
+
+## Security advisories
+
+Every Magento release has packages with [security advisories](https://getcomposer.org/doc/06-config.md#block), which composer blocks, so a plain `composer install` of a new project fails.
+
+By default the install of `mage create` skips that blocking once.
+It sets `block` to false for this install only, and restores `composer.json` after, also when you interrupt it, so the project still blocks them on its own installs and updates.
+Blocking malware and abandoned packages stays on.
+
+To ignore only the advisories you judged, list their IDs in your [configuration](../config.md):
+
+```bash
+MAGE_CREATE_IGNORE_ADVISORIES=("PKSA-f9j7-4qg7-xnh7" "PKSA-b567-hr8h-6y87")
+```
+
+`mage create` then writes them to `composer.json`, so later updates of the project ignore them too, and every other advisory still blocks.
+
+Either way it runs `composer audit --locked` after the install, and warns when the installed packages have advisories.
 
 ## The Mage-OS modules
 

@@ -24,6 +24,11 @@ MAGE_EDITION="mage-os-mirror"
 # Empty picks one by edition: mage-os and mage-os-minimal for those, default for the others.
 MAGE_CREATE_TEMPLATE=""
 
+# The security advisory IDs 'mage create' ignores, such as ("PKSA-f9j7-4qg7-xnh7").
+# Set, they are written to composer.json and every other advisory still blocks.
+# Empty, the install of 'mage create' skips blocking once, see docs/commands/create.md
+MAGE_CREATE_IGNORE_ADVISORIES=()
+
 # Stores are served as https://<project>.<MAGE_DOMAIN>/
 MAGE_DOMAIN="test"
 

@@ -39,6 +39,7 @@ Used by `mage create` and `mage setup` to create the admin user, and as the defa
 | ---------------------- | ----------------------- | ------------------------------------------------------------------------------ |
 | `MAGE_EDITION`         | `mage-os-mirror`        | The [edition](commands/create.md#editions) `mage create` suggests              |
 | `MAGE_CREATE_TEMPLATE` | Empty, by edition       | The [template](commands/create.md#templates) `mage create` applies             |
+| `MAGE_CREATE_IGNORE_ADVISORIES` | Empty | The security advisory IDs `mage create` ignores, see [security advisories](commands/create.md#security-advisories) |
 | `MAGE_DOMAIN`          | `test`                  | Stores are served as `https://<project>.<MAGE_DOMAIN>/`                        |
 | `MAGE_MAIL_URL`        | `http://localhost:8025` | The mail catcher `mage open mail` opens, locally and with Valet                |
 | `MAGE_PACKAGES`        | Empty, deprecated       | Packages `mage create` requires after the template, use a template instead     |

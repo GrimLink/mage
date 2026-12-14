@@ -22,7 +22,8 @@ function setup() {
   [[ "$output" == *"composer config allow-plugins.cweagans/composer-patches true"* ]]
   [[ "$output" == *"composer require --no-update "*"cweagans/composer-patches"* ]]
   [[ "$output" == *"composer require --no-update --dev avstudnitz/scopehint2"* ]]
-  [ "${lines[${#lines[@]}-1]}" = "composer install" ]
+  [[ "$output" == *"composer install"* ]]
+  [ "${lines[${#lines[@]}-1]}" = "composer audit --locked --format=summary" ]
   jq -e 'has("replace") | not' composer.json
 }
 
@@ -43,6 +44,32 @@ function setup() {
   run mage_create_install
   [ "$status" -eq 2 ]
   [ "$(< composer.json)" = "$original" ]
+}
+
+@test "ignores only the configured security advisories, and keeps them in composer.json" {
+  MAGE_CREATE_IGNORE_ADVISORIES=("PKSA-aaaa" "PKSA-bbbb")
+
+  run mage_create_install
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"composer install"* ]]
+  jq -e '.config.policy.advisories["ignore-id"] == ["PKSA-aaaa","PKSA-bbbb"] and .config.audit.ignore == ["PKSA-aaaa","PKSA-bbbb"]' composer.json
+  jq -e '.config.policy.advisories | has("block") | not' composer.json
+}
+
+@test "warns when the installed packages have security advisories, and keeps the install status" {
+  function audit_composer() {
+    [[ "$1" == "audit" ]] && return 1
+    return "${FAKE_STATUS:-0}"
+  }
+  COMPOSER_CLI="audit_composer"
+
+  run mage_create_install
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"security advisories"* ]]
+
+  FAKE_STATUS=2
+  run mage_create_install
+  [ "$status" -eq 2 ]
 }
 
 @test "replaces the Mage-OS modules mage leaves out with the mage-os template" {
