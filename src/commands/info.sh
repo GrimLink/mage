@@ -42,18 +42,24 @@ function mage_cmd_info() {
   node="$($NODE_CLI --version 2> /dev/null)"
   node="${node#v}"
 
+  local ignored=""
+  if command -v jq &> /dev/null; then
+    ignored="$(mage_audit_ignored)"
+  fi
+
   if mage_wants_json "$@"; then
     mage_require_jq "The info as json"
     jq -n \
       --arg product "$product" --arg hyva "$hyva" --arg mode "$mode" \
       --arg maintenance "$maintenance" --arg base_url "$base_url" --arg admin_url "$admin_url" \
       --arg database "$database" --arg search "$search" --arg redis "$redis" \
-      --arg php "$php" --arg node "$node" --arg modules "$module_count" \
+      --arg php "$php" --arg node "$node" --arg modules "$module_count" --argjson ignored "${ignored:-[]}" \
       'def empty_null: if . == "" then null else . end; {
         product: $product, hyva: ($hyva | empty_null), mode: $mode, maintenance: ($maintenance == "1"),
         base_url: $base_url, admin_url: $admin_url, database: $database,
         search: ($search | empty_null), redis: ($redis | empty_null),
-        php: $php, node: ($node | empty_null), modules: ($modules | tonumber)
+        php: $php, node: ($node | empty_null), modules: ($modules | tonumber),
+        ignored_advisories: $ignored
       }'
     return
   fi
@@ -102,6 +108,16 @@ function mage_cmd_info() {
   else
     mage_info "- Modules: ${RED}${module_count}${RESET} (consider removing some for performance)"
   fi
+
+  mage_info_ignored_advisories "$ignored"
+}
+
+# Show the advisories composer.json ignores, a json array of { id, reason }, so what was ignored stays in sight
+function mage_info_ignored_advisories() {
+  [[ -n "$1" ]] && [[ "$1" != "[]" ]] || return 0
+
+  mage_info "- Ignored advisories: ${YELLOW}$(jq length <<< "$1")${RESET}, see 'mage audit'"
+  jq -r '.[] | "  - \(.id)\(if .reason then ": \(.reason)" else "" end)"' <<< "$1"
 }
 
 # Echo INFO:key=value lines, the marker keeps them apart from any php notices

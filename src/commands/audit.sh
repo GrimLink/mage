@@ -71,6 +71,18 @@ function mage_audit_ignore() {
   mage_audit_report "$before" "$after"
 }
 
+# Echo the advisories composer.json ignores as a json array of { id, reason }, nothing without a composer.json.
+# Composer reads the legacy audit.ignore of 2.9 only when policy.advisories is not set, so this does too.
+function mage_audit_ignored() {
+  jq -c '
+    .config // {}
+    | if .policy.advisories != null then .policy.advisories["ignore-id"] else .audit.ignore end
+    | . // []
+    | if type == "array" then map({ key: ., value: null }) else to_entries end
+    | map({ id: .key, reason: (.value | if type == "string" then . elif type == "object" then .reason else null end) })
+  ' composer.json 2> /dev/null
+}
+
 # Report the change between two json arrays of ignored IDs
 function mage_audit_report() {
   local total

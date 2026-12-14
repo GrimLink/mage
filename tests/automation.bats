@@ -117,4 +117,5 @@ function setup() {
   [ "$(jq -r '.maintenance' <<< "$output")" = "false" ]
   [ "$(jq -r '.modules' <<< "$output")" = "12" ]
   [ "$(jq -r '.hyva' <<< "$output")" = "null" ]
+  [ "$(jq -c '.ignored_advisories' <<< "$output")" = "[]" ]
 }
