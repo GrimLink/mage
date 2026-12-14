@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **`mage create`:** Installs the new project without blocking security advisories, as composer blocks every Magento release for them.
+  It only applies to the install of `mage create`, `composer.json` is restored after, so the project keeps blocking them.
+
 ## [3.2.0] - 2026-11-24
 
 This release is about `mage create`.

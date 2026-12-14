@@ -26,6 +26,25 @@ function setup() {
   jq -e 'has("replace") | not' composer.json
 }
 
+@test "installs without blocking security advisories, and restores composer.json after" {
+  function install_composer() {
+    jq -e '.config.policy.advisories.block == false and .config.audit["block-insecure"] == false' composer.json > /dev/null || return 1
+    return "${FAKE_STATUS:-0}"
+  }
+  COMPOSER_CLI="install_composer"
+  local original
+  original="$(< composer.json)"
+
+  run mage_create_install
+  [ "$status" -eq 0 ]
+  [ "$(< composer.json)" = "$original" ]
+
+  FAKE_STATUS=2
+  run mage_create_install
+  [ "$status" -eq 2 ]
+  [ "$(< composer.json)" = "$original" ]
+}
+
 @test "replaces the Mage-OS modules mage leaves out with the mage-os template" {
   run mage_create_composer_setup "$(mage_create_template_file mage-os)"
   [ "$status" -eq 0 ]

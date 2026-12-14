@@ -71,7 +71,10 @@ Move them to your own template.
 4. Applies the [template](#templates), with its packages only written to `composer.json`.
    A template that can not be found stops the command before the project is created.
 5. Requires `MAGE_PACKAGES` and `MAGE_DEV_PACKAGES`, when your configuration still sets them.
-6. Runs `composer install`.
+6. Runs `composer install`, without [blocking packages with security advisories](https://getcomposer.org/doc/06-config.md#block).
+   Every Magento release has security advisories, which would block the install.
+   It sets `block` to false for this install only and restores `composer.json` after, so the project still blocks them on its own installs and updates.
+   Blocking malware and abandoned packages stays on.
 7. Runs the setup below.
 8. Generates the XML catalog of the Magento schemas in `.vscode/catalog.xml`, for VS Code and Zed, see [XML catalog](../xml-catalog.md).
 

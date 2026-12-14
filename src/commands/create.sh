@@ -194,7 +194,25 @@ function mage_create_composer_setup() {
   mage_create_legacy_packages
 
   mage_info "Running installation.. Enjoy a cup of coffee in the meantime"
-  $COMPOSER_CLI install
+  mage_create_install
+}
+
+# Run composer install without blocking packages with security advisories, which every Magento release has.
+# Only this install skips it, composer.json is restored after, so the project keeps blocking them.
+# Sets the key of composer 2.10 and up and the one of 2.9, as composer ignores the keys it does not know.
+function mage_create_install() {
+  local original
+  local composer
+  local status=0
+
+  original="$(< composer.json)" || return 1
+  composer="$(jq --indent 4 '.config.policy.advisories.block = false | .config.audit["block-insecure"] = false' composer.json)" || return 1
+  echo "$composer" > composer.json
+
+  $COMPOSER_CLI install || status=$?
+
+  echo "$original" > composer.json
+  return "$status"
 }
 
 # MAGE_PACKAGES and MAGE_DEV_PACKAGES are deprecated for templates, and will be dropped
