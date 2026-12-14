@@ -19,7 +19,7 @@ function setup() {
 
   run mage_cmd_audit --ignore
   [ "$status" -eq 0 ]
-  [[ "$output" == *"ignores 2 security advisories (2 added, 0 removed)"* ]]
+  [[ "$output" == *"ignores 2 security advisories for blocking (2 added, 0 removed)"* ]]
   jq -e '.config.policy.advisories["ignore-id"] | keys == ["PKSA-aaaa", "PKSA-bbbb"] and all(.[]; .["on-audit"] == false and (.reason | startswith("Ignored by mage on ")))' composer.json
   jq -e '.config.audit.ignore | keys == ["PKSA-aaaa", "PKSA-bbbb"] and all(.[]; .apply == "block")' composer.json
 }
@@ -48,7 +48,7 @@ JSON
 
   run mage_cmd_audit --ignore
   [ "$status" -eq 0 ]
-  [[ "$output" == *"ignores 2 security advisories (1 added, 1 removed)"* ]]
+  [[ "$output" == *"ignores 2 security advisories for blocking (1 added, 1 removed)"* ]]
   jq -e '.config.policy.advisories["ignore-id"] | keys == ["PKSA-kept", "PKSA-mine", "PKSA-new"]' composer.json
   jq -e '.config.policy.advisories["ignore-id"]["PKSA-kept"].reason == "Ignored by mage on 2026-01-01"' composer.json
   jq -e '.config.policy.advisories["ignore-id"]["PKSA-mine"] == "Judged harmless"' composer.json
@@ -70,7 +70,7 @@ JSON
 
   run mage_cmd_audit --ignore
   [ "$status" -eq 0 ]
-  [[ "$output" == *"ignores 0 security advisories (0 added, 1 removed)"* ]]
+  [[ "$output" == *"ignores 0 security advisories for blocking (0 added, 1 removed)"* ]]
   jq -e '.config == { "sort-packages": true }' composer.json
 }
 
