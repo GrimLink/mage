@@ -53,6 +53,7 @@ JSON
   jq -e '.config.policy.advisories["ignore-id"]["PKSA-kept"].reason == "Ignored by mage on 2026-01-01"' composer.json
   jq -e '.config.policy.advisories["ignore-id"]["PKSA-mine"] == "Judged harmless"' composer.json
   jq -e '.config.audit.ignore | keys == ["PKSA-kept", "PKSA-legacy", "PKSA-mine", "PKSA-new"]' composer.json
+  jq -e '.config.audit.ignore["PKSA-legacy"] == { "apply": "all" }' composer.json
   jq -e '.config["sort-packages"] == true' composer.json
 }
 
@@ -92,4 +93,14 @@ JSON
   [ "$status" -eq 1 ]
   [[ "$output" == *"Could not read the security advisories"* ]]
   [ "$(< composer.json)" = "$original" ]
+}
+
+@test "keeps the meaning of a list of your own" {
+  echo '{ "config": { "policy": { "advisories": { "ignore-id": ["PKSA-mine"] } } } }' > composer.json
+  FAKE_AUDIT='{"advisories": {"magento/framework": [{"advisoryId": "PKSA-new"}]}}'
+
+  run mage_cmd_audit --ignore
+  [ "$status" -eq 0 ]
+  jq -e '.config.policy.advisories["ignore-id"]["PKSA-mine"] == null and (.config.policy.advisories["ignore-id"] | has("PKSA-mine"))' composer.json
+  jq -e '.config.policy.advisories["ignore-id"]["PKSA-new"]["on-audit"] == false' composer.json
 }

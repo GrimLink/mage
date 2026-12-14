@@ -32,6 +32,7 @@ function mage_audit_ignored_ids() {
 # Ignore the advisories of the installed packages for blocking only, so installs and updates work,
 # every new advisory still blocks, and composer audit still reports them.
 # Drops the ones mage ignored before that are gone, and leaves the ones you added yourself.
+# A list of your own becomes a map with the same meaning, the legacy audit.ignore has no null in its schema.
 # Writes the keys of composer 2.10 and up and the ones of 2.9, as composer ignores the keys it does not know.
 function mage_audit_ignore() {
   local ids
@@ -47,16 +48,16 @@ function mage_audit_ignore() {
   before="$(mage_audit_ignored_ids)" || return 1
 
   composer="$(jq --indent 4 --argjson ids "$ids" --arg mark "$MAGE_AUDIT_REASON" --arg reason "${MAGE_AUDIT_REASON} on $(date +%Y-%m-%d)" '
-    def as_map: if type == "array" then map({ key: ., value: null }) | from_entries else . // {} end;
+    def as_map(item): if type == "array" then map({ key: ., value: item }) | from_entries else . // {} end;
     def by_mage: (.value | type) == "object" and ((.value.reason // "") | startswith($mark));
-    def sync(rule):
-      as_map as $map
+    def sync(item; rule):
+      as_map(item) as $map
       | ($map | with_entries(select(by_mage | not))) as $own
       | $own + ($ids | map(select(in($own) | not) | { key: ., value: ($map[.] // rule) }) | from_entries);
     def drop_empty(path): if getpath(path) == {} then delpaths([path]) else . end;
 
-    .config.policy.advisories["ignore-id"] |= sync({ reason: $reason, "on-audit": false })
-    | .config.audit.ignore |= sync({ reason: $reason, apply: "block" })
+    .config.policy.advisories["ignore-id"] |= sync(null; { reason: $reason, "on-audit": false })
+    | .config.audit.ignore |= sync({ apply: "all" }; { reason: $reason, apply: "block" })
     | drop_empty(["config", "policy", "advisories", "ignore-id"])
     | drop_empty(["config", "policy", "advisories"])
     | drop_empty(["config", "policy"])

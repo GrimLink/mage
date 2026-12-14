@@ -55,4 +55,5 @@ It writes the IDs to `policy.advisories.ignore-id` for composer 2.10 and up, and
 Each run syncs the list with the installed packages.
 An advisory an update fixed is dropped, as long as its reason starts with `Ignored by mage`.
 The IDs you added yourself, with another reason or none, are left as they are.
+A list of your own becomes a map with the same meaning, as the ignored IDs need one: `null` values in `ignore-id`, and `{ "apply": "all" }` in `audit.ignore`, whose schema has no `null`.
 When the audit can not be read, it changes nothing.
